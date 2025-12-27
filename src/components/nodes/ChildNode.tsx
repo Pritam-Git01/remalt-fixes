@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { Handle, Position, type NodeProps, useReactFlow } from "@xyflow/react";
 import type { ChildNode } from "@/types";
-import { Sparkles, ChevronDown, X, Link2, Group } from "lucide-react";
+import { Sparkles, ChevronDown, X, Group } from "lucide-react";
 
 interface ChildNodeComponentProps extends NodeProps<ChildNode> {
     data: {
