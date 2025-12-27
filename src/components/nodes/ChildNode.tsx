@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { Handle, Position, type NodeProps, useReactFlow } from "@xyflow/react";
 import type { ChildNode } from "@/types";
-import { Sparkles, ChevronDown, Unlink, X } from "lucide-react";
+import { Sparkles, ChevronDown, X, Link2, Group } from "lucide-react";
 
 interface ChildNodeComponentProps extends NodeProps<ChildNode> {
     data: {
@@ -15,41 +15,6 @@ interface ChildNodeComponentProps extends NodeProps<ChildNode> {
 
 const ChildNodeComponent = memo(({ id, data, selected, parentId }: ChildNodeComponentProps) => {
     const { setNodes, getNodes } = useReactFlow();
-
-    const handleDetach = (e: React.MouseEvent) => {
-        e.stopPropagation();
-
-        const nodes = getNodes();
-        const currentNode = nodes.find(n => n.id === id);
-        const parent = nodes.find(n => n.id === parentId);
-
-        if (currentNode && parent) {
-            // Calculate absolute position
-            const absoluteX = currentNode.position.x + parent.position.x;
-            const absoluteY = currentNode.position.y + parent.position.y;
-
-            setNodes(nodes.map(n => {
-                if (n.id === id) {
-                    return {
-                        ...n,
-                        parentId: undefined,
-                        position: { x: absoluteX, y: absoluteY },
-                        extent: undefined,
-                        expandParent: undefined,
-                    };
-                }
-                // Update parent child count
-                if (n.id === parentId && n.type === "parent") {
-                    const newCount = (Number(n.data.childCount) || 1) - 1;
-                    return {
-                        ...n,
-                        data: { ...n.data, childCount: newCount },
-                    };
-                }
-                return n;
-            }));
-        }
-    };
 
     const handleDelete = (e: React.MouseEvent) => {
         e.stopPropagation();
@@ -74,17 +39,6 @@ const ChildNodeComponent = memo(({ id, data, selected, parentId }: ChildNodeComp
 
     return (
         <div className={`child-node w-[280px] bg-white rounded-lg shadow-lg border overflow-visible relative ${selected ? 'ring-2 ring-orange-500 ring-offset-2' : 'border-gray-200'}`}>
-            {/* Detach Button - Only show when selected AND has a parent */}
-            {selected && parentId && (
-                <button
-                    onClick={handleDetach}
-                    className="absolute -top-8 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1 bg-gray-800 hover:bg-gray-700 text-white text-[10px] font-medium rounded-lg shadow-lg transition-colors z-50"
-                >
-                    <Unlink className="w-3 h-3" />
-                    Detach
-                </button>
-            )}
-
             {/* Delete Button - Show when selected */}
             {selected && (
                 <button
@@ -100,12 +54,18 @@ const ChildNodeComponent = memo(({ id, data, selected, parentId }: ChildNodeComp
                 <div className="flex items-center justify-center w-5 h-5 bg-orange-400 rounded">
                     <Sparkles className="w-3 h-3" />
                 </div>
-                <div className="flex flex-col">
+                <div className="flex flex-col flex-1">
                     <span className="font-semibold text-xs leading-tight">{data.label}</span>
                     {data.subtitle && (
                         <span className="text-[8px] opacity-80 leading-tight">{data.subtitle}</span>
                     )}
                 </div>
+                {/* Grouped Icon - Only show when node is part of a group */}
+                {parentId && (
+                    <div className="flex items-center justify-center w-5 h-5 bg-orange-400/50 rounded" title="Grouped">
+                        <Group className="w-3 h-3" />
+                    </div>
+                )}
             </div>
 
             {/* Content */}

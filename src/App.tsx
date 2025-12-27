@@ -170,11 +170,51 @@ function Flow() {
         [nodes, setNodes]
     );
 
-    // Handle drag event to show drop indicator
+    // Handle drag start - ungroup child from parent when dragging begins
+    const onNodeDragStart = useCallback(
+        (_event: React.MouseEvent, node: Node) => {
+            // Only handle child nodes that are currently grouped
+            if (node.type !== "child" || !node.parentId) return;
+
+            const parentNode = nodes.find((n: Node) => n.id === node.parentId);
+            if (!parentNode) return;
+
+            // Convert relative position to absolute position
+            const absoluteX = node.position.x + parentNode.position.x;
+            const absoluteY = node.position.y + parentNode.position.y;
+
+            // Ungroup the child node
+            const updatedNodes = nodes.map((n: Node) => {
+                if (n.id === node.id) {
+                    return {
+                        ...n,
+                        parentId: undefined,
+                        position: { x: absoluteX, y: absoluteY },
+                        extent: undefined,
+                        expandParent: undefined,
+                    };
+                }
+                // Update parent child count
+                if (n.id === node.parentId && n.type === "parent") {
+                    const newCount = (Number(n.data.childCount) || 1) - 1;
+                    return {
+                        ...n,
+                        data: { ...n.data, childCount: newCount },
+                    };
+                }
+                return n;
+            });
+
+            setNodes(updatedNodes);
+        },
+        [nodes, setNodes]
+    );
+
+    // Handle drag event to show drop indicator for ALL child nodes
     const onNodeDrag = useCallback(
         (_event: React.MouseEvent, node: Node) => {
-            // Only show drop indicator for child nodes that are NOT already in a parent
-            if (node.type !== "child" || node.parentId) return;
+            // Show drop indicator for all child nodes being dragged
+            if (node.type !== "child") return;
 
             const parentNodes = nodes.filter((n: Node) => n.type === "parent");
 
@@ -229,13 +269,7 @@ function Flow() {
                 return;
             }
 
-            // If child already has a parent, don't allow reparenting via drag
-            // User must use Detach button first
-            if (node.parentId) {
-                updatedNodes = updateParentChildCount(updatedNodes);
-                setNodes(updatedNodes);
-                return;
-            }
+            // Check if child should be grouped to a parent (works for all children now)
 
             // Child doesn't have parent, check if it should get one
             const parentNodes = updatedNodes.filter((n: Node) => n.type === "parent");
@@ -253,7 +287,6 @@ function Flow() {
                 // Reparent the node
                 const parent = updatedNodes.find((n: Node) => n.id === newParentId);
                 if (parent) {
-                    const headerHeight = 36;
                     updatedNodes = updatedNodes.map((n: Node) => {
                         if (n.id === node.id) {
                             return {
@@ -261,7 +294,7 @@ function Flow() {
                                 parentId: newParentId,
                                 position: {
                                     x: node.position.x - parent.position.x,
-                                    y: node.position.y - parent.position.y + headerHeight,
+                                    y: node.position.y - parent.position.y,
                                 },
                                 extent: undefined,
                                 expandParent: true,
@@ -336,13 +369,12 @@ function Flow() {
 
                 if (targetParent) {
                     // Create child nested inside parent
-                    const headerHeight = 36;
                     newNode = {
                         id: getNextNodeId("child"),
                         type: "child",
                         position: {
                             x: position.x - targetParent.position.x,
-                            y: position.y - targetParent.position.y + headerHeight,
+                            y: position.y - targetParent.position.y,
                         },
                         parentId: targetParent.id,
                         expandParent: true,
@@ -386,6 +418,7 @@ function Flow() {
                     edges={edges}
                     onNodesChange={onNodesChange}
                     onEdgesChange={onEdgesChange}
+                    onNodeDragStart={onNodeDragStart}
                     onNodeDrag={onNodeDrag}
                     onNodeDragStop={onNodeDragStop}
                     onDragOver={onDragOver}
@@ -395,7 +428,7 @@ function Flow() {
                     className="bg-dotted"
                 >
                     <Background gap={12} size={1} />
-                    <Controls />
+                    <Controls className="rounded-md border border-gray-200 shadow-lg overflow-hidden" />
                 </ReactFlow>
             </div>
         </div>
